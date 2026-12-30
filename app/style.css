@@ -86,8 +86,16 @@ button[aria-pressed=true], .solid { background: var(--ink); color: var(--bg); bo
 .dot { width: 16px; height: 16px; border-radius: 50%; }
 
 input:not([type=range], [type=radio], [type=checkbox], [type=file]) { font: inherit; color: inherit; background: var(--sheet); border: 1px solid var(--soft); border-radius: 8px; min-height: 44px; padding: 8px 12px; width: 100%; }
-form.row { flex-wrap: nowrap; }
-form.row button { white-space: nowrap; }
+form .row, form.row { flex-wrap: nowrap; }
+form button { white-space: nowrap; }
+.add { display: grid; gap: 8px; margin: 18px 0; }
+.add .meta:empty { display: none; }
+.moves { display: grid; grid-template-columns: minmax(0, 11rem) 1fr; gap: 8px 12px; }
+.moves dd { display: grid; grid-template-columns: 1fr 3.5ch; gap: 8px; align-items: center; }
+.moves b { text-align: right; font-variant-numeric: tabular-nums; }
+.axis { position: relative; height: 14px; background: linear-gradient(var(--soft), var(--soft)) center / 1px 100% no-repeat; }
+.axis i { position: absolute; top: 1px; height: 12px; border-radius: 6px; min-width: 3px; }
+summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 500; }
 .controls { display: grid; gap: 12px; padding: 30px 0; align-content: start; }
 .controls h2 ~ h2 { margin-top: 26px; }
 .slide { display: grid; grid-template-columns: 1fr auto; font-weight: 500; }

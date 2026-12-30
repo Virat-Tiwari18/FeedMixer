@@ -18,6 +18,7 @@ npm test
 
 ## Change what it collects
 
+- In the app, open Sources and paste a link, or share a link to FeedMixer on Android. This opens a GitHub issue; `add-source.yml` checks it, updates the config and starts a collection. Only the repository owner's requests count.
 - `config/sources.json`: YouTube channel IDs, RSS feeds, public Telegram channels, Mastodon tags, Bluesky and Hacker News searches. Add `"made": "human"` to a source you trust to be human-made.
 - `config/topics.json`: the starting topics. Strengths can also be changed in the app.
 

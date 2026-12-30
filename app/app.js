@@ -1,4 +1,5 @@
-import { DEFAULTS, buildMix, buildTopics, score, teach, madeOf, unpack } from "./rank.js";
+import { DEFAULTS, buildMix, buildTopics, score, teach, forget, clearLearned, madeOf, unpack } from "./rank.js";
+import { readSource } from "./source-rules.js";
 import { drawMap } from "./map.js";
 
 const $ = (q) => document.querySelector(q);
@@ -74,13 +75,10 @@ function why(r) {
       h("button", { onclick: () => { const sources = S.sources; patch({ off: true }); toast(`${src} is hidden from your next mix.`, () => setS({ sources })); } }, "Hide this source")));
 }
 
+const taught = ({ liked, disliked, learned }) => ({ liked, disliked, learned });
 function vote(item, mine, dir) {
-  const old = { liked: S.liked, disliked: S.disliked, learned: S.learned };
-  let base = S;
-  if (mine) base = { ...S, learned: teach(S, item, topics, -mine).learned }; // take the earlier vote back first
-  const drop = (l) => l.filter((x) => x.id !== item.id);
-  const n = dir === mine ? { liked: drop(S.liked), disliked: drop(S.disliked), learned: base.learned } : teach(base, item, topics, dir);
-  setS({ liked: n.liked, disliked: n.disliked, learned: n.learned });
+  const old = taught(S);
+  setS(taught(dir === mine ? forget(S, item.id) : teach(S, item, topics, dir)));
   if (dir !== mine) toast(dir > 0 ? "Your interests moved towards this." : "Your interests moved away from this.", () => setS(old));
 }
 
@@ -154,7 +152,7 @@ function mapPanel() {
   for (const r of list) { const id = r.parts.find((p) => p.topic)?.topic.id; if (id) counts[id] = (counts[id] ?? 0) + 1; }
   const t = topics.find((x) => x.id === selected), moved = t && Math.abs(t.learned) >= 0.01;
   // Setting a strength by hand replaces whatever was learned for that topic.
-  const set = (id, v) => { selected = id; setS({ weights: { ...S.weights, [id]: +v.toFixed(2) }, learned: without(S.learned, id) }); };
+  const set = (id, v) => { selected = id; setS({ ...taught(clearLearned(S, id)), weights: { ...S.weights, [id]: +v.toFixed(2) } }); };
   const add = (e) => {
     e.preventDefault(); const n = e.target.n.value.trim(); if (!n) return;
     if (topics.some((x) => x.name.toLowerCase() === n.toLowerCase())) return toast(`${n} is already on your map.`);
@@ -169,12 +167,25 @@ function mapPanel() {
         moved ? `Your feedback moved it ${t.learned > 0 ? "up" : "down"} by ${Math.abs(Math.round(t.learned * 100))}.` : "Your feedback has not moved it."),
       h("div", { class: "row" },
         h("button", { onclick: () => setS({ muted: t.muted ? without(S.muted, t.id) : { ...S.muted, [t.id]: true } }) }, t.muted ? "Unmute" : "Mute"),
-        moved && h("button", { onclick: () => setS({ learned: without(S.learned, t.id) }) }, "Undo learning"),
-        t.custom && h("button", { onclick: () => { selected = null; setS({ custom: S.custom.filter((c) => c.id !== t.id), weights: without(S.weights, t.id), learned: without(S.learned, t.id), muted: without(S.muted, t.id) }); } }, "Remove topic"))),
+        moved && h("button", { onclick: () => setS(taught(clearLearned(S, t.id))) }, "Undo learning"),
+        t.custom && h("button", { onclick: () => { selected = null; setS({ custom: S.custom.filter((c) => c.id !== t.id), weights: without(S.weights, t.id), ...taught(clearLearned(S, t.id)), muted: without(S.muted, t.id) }); } }, "Remove topic"))),
     h("form", { class: "row", onsubmit: add }, h("input", { name: "n", placeholder: "Add a topic, such as Godot", "aria-label": "New topic", maxlength: 40 }), h("button", {}, "Add topic")));
 }
 
 const IN_APP = navigator.userAgent.includes("FeedMixerApp/");
+function votes() {
+  const moved = topics.filter((t) => Math.abs(t.learned) >= 0.005).sort((a, b) => Math.abs(b.learned) - Math.abs(a.learned));
+  const all = [...S.liked.map((e) => [e, "More"]), ...S.disliked.map((e) => [e, "Less"])], name = (id) => topics.find((t) => t.id === id)?.name;
+  const pts = (v) => (v > 0 ? "+" : "−") + Math.max(1, Math.abs(Math.round(v * 100)));
+  if (!all.length && !moved.length) return h("p", { class: "hint" }, "Nothing yet. Press More or Less on a post and its effect shows up here.");
+  return [
+    moved.length > 0 && h("dl", { class: "moves" }, moved.map((t) => [h("dt", {}, t.name), h("dd", {}, h("span", { class: "axis" }, h("i", { style: { background: t.color, width: `${(Math.abs(t.learned) / Math.max(0.1, Math.abs(moved[0].learned))) * 50}%`, [t.learned > 0 ? "left" : "right"]: "50%" } })), h("b", {}, pts(t.learned)))])),
+    all.length > 0 && h("details", {}, h("summary", {}, `${all.length} ${all.length === 1 ? "vote" : "votes"}`), all.map(([e, side]) => h("div", { class: "line" },
+      h("div", {}, h("b", {}, e.title), h("p", { class: "meta" }, h("span", {}, side), Object.entries(e.d ?? {}).filter(([id]) => name(id)).map(([id, v]) => h("span", {}, `${name(id)} ${pts(v)}`)))),
+      h("button", { "aria-label": `Forget vote on ${e.title}`, onclick: () => { const old = taught(S); votesOpen = true; setS(taught(forget(S, e.id))); toast("Vote forgotten.", () => setS(old)); } }, "Forget"))))];
+}
+let votesOpen = false;
+
 function exportFile() {
   // The Android app has no download folder of its own, so it opens a save dialog instead.
   if (IN_APP) return void prompt("feedmixer:export", JSON.stringify({ feedmixer: 1, settings: S, saved, seen }));
@@ -195,6 +206,7 @@ function vTune() {
   const sum = Object.values(S.mix).reduce((a, b) => a + b, 0);
   const seg = (legend, opts) => h("fieldset", {}, h("legend", {}, legend), h("div", { class: "seg" }, opts.map(([a, l]) => h("label", {}, h("input", a), h("span", {}, l)))));
   return h("section", { class: "tune" }, mapPanel(), h("div", { class: "controls" }, staleNote(),
+    h("h2", {}, "What your votes taught it"), votes(),
     h("h2", {}, "AI or human"),
     seg("Show", [["all", "Everything"], ["hideAI", "Hide AI-made"], ["humanOnly", "Only human-made"]].map(([v, l]) => [{ type: "radio", name: "made", "aria-label": l, checked: S.made === v, onchange: () => setS({ made: v }) }, l])),
     h("p", { class: "hint" }, `Of ${feed.items.length} collected posts, ${known.human} are listed as human-made, ${known.ai} are declared AI-made and ${known.unknown} are unknown. Labels come from creators' own words and from sources marked by hand, not from guessing. A post about AI is not counted as AI-made.`),
@@ -220,6 +232,20 @@ function vSaved() {
     h("button", { "aria-label": `Remove ${i.title}`, onclick: () => remove(i) }, "Remove"))) : h("p", { class: "empty" }, "Press Save on a post to keep it here."));
 }
 
+// The site has no server, so a request becomes a GitHub issue that a job checks and acts on.
+const REPO = "https://github.com/Virat-Tiwari18/FeedMixer";
+let shared = new URLSearchParams(location.search).get("add") ?? "";
+function addForm() {
+  const msg = h("p", { class: "meta bad", role: "alert" });
+  const submit = (e) => {
+    e.preventDefault(); const r = readSource(e.target.u.value); msg.textContent = r.error ?? ""; if (r.error) return;
+    shared = ""; e.target.u.value = "";
+    h("a", { href: `${REPO}/issues/new?title=${encodeURIComponent("Add source: " + r.url)}&body=${encodeURIComponent("Press Create to add this source to FeedMixer. The answer appears here in a few minutes.")}`, target: "_blank", rel: "noopener noreferrer" }).click();
+  };
+  return h("form", { class: "add", onsubmit: submit }, h("label", { class: "field" }, "Add a source", h("div", { class: "row" }, h("input", { name: "u", value: shared, placeholder: "Link to a channel, video or website", inputmode: "url", autocapitalize: "off", maxlength: 500 }), h("button", {}, "Add source"))), msg,
+    h("p", { class: "hint" }, "Works with YouTube, websites, public Telegram channels and Mastodon tags. GitHub opens to confirm it, so sign in there as the owner of this app. Requests are public."));
+}
+
 const ZH = { gamedesign: "游戏设计", gamedev: "游戏开发", indie: "独立游戏", gameart: "游戏美术", industrial: "工业设计", furniture: "家具设计", making: "手工制作 3D打印", gadgets: "数码评测", uiux: "UI设计", graphic: "平面设计", trends: "设计趋势", spaces: "建筑设计", aiwork: "AI工作流", ainews: "人工智能", graphics: "Blender 3D", career: "设计作品集" };
 function vSources() {
   const g = {};
@@ -227,7 +253,7 @@ function vSources() {
   const hidden = Object.keys(S.sources).filter((n) => S.sources[n].off && !g[n]);
   const toggle = (n) => h("label", { class: "check" }, h("input", { type: "checkbox", checked: !S.sources[n]?.off, "aria-label": `Show ${n}`, onchange: (e) => setS({ sources: { ...S.sources, [n]: { ...S.sources[n], off: !e.target.checked } } }) }), "Show");
   const groups = {}; for (const s of Object.values(g)) (groups[s.platform] ??= []).push(s);
-  return h("section", {}, h("h2", { class: "big" }, "Sources"), h("p", { class: "hint" }, `Collected ${ago(feed.generated)}, without any logins.`),
+  return h("section", {}, h("h2", { class: "big" }, "Sources"), h("p", { class: "hint" }, `Collected ${ago(feed.generated)}, without any logins.`), addForm(),
     Object.entries(groups).sort().map(([p, l]) => [h("h3", { class: "grp" }, PLACE[p]), l.map((s) => h("div", { class: "line" },
       h("div", {}, h("b", {}, s.name), h("p", { class: s.ok ? "meta" : "meta bad" }, s.ok ? `${s.count} posts found` : `Not responding (${s.error})`)), /^(youtube|web|telegram)$/.test(p) && toggle(s.name)))]),
     hidden.length > 0 && [h("h3", { class: "grp" }, "Hidden accounts"), hidden.map((n) => h("div", { class: "line" }, h("b", {}, n), toggle(n)))],
@@ -255,6 +281,7 @@ function render(keep) {
   if (!(keep && view === "today" && live.length && patchToday(next, live))) $("#main").replaceChildren(next);
   $("#side").replaceChildren(...(view === "today" ? [mapPanel()] : []));
   document.body.dataset.view = view;
+  const v = $("details"); if (v) { v.open = votesOpen; v.addEventListener("toggle", () => (votesOpen = v.open)); }
   if (keep) { scrollTo(0, y); refocus()?.focus({ preventScroll: true }); }
 }
 // Keep a playing video alive while the page around it updates.

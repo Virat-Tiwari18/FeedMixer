@@ -53,7 +53,18 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " FeedMixerApp/1");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
-        if (state == null || web.restoreState(state) == null) web.loadUrl(ORIGIN + "index.html");
+        if (state == null || web.restoreState(state) == null) web.loadUrl(start(getIntent()));
+    }
+
+    /** A link shared from another app opens the Sources page with the link filled in; nothing is added until confirmed. */
+    static String start(Intent i) {
+        String t = i != null && Intent.ACTION_SEND.equals(i.getAction()) ? i.getStringExtra(Intent.EXTRA_TEXT) : null;
+        return ORIGIN + "index.html" + (t == null ? "" : "?add=" + Uri.encode(t.substring(0, Math.min(t.length(), 500))) + "#sources");
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (Intent.ACTION_SEND.equals(i.getAction())) web.loadUrl(start(i));
     }
 
     class Client extends WebViewClient {

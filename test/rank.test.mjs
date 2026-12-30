@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { DEFAULTS, buildMix, score, buildTopics, teach, quotas, unpack, madeOf } from "../app/rank.js";
+import { DEFAULTS, buildMix, score, buildTopics, teach, forget, clearLearned, quotas, unpack, madeOf } from "../app/rank.js";
 import { pack } from "../collector/ml.mjs";
 const v = (...a) => { const n = Math.hypot(...a); return Float32Array.from(a, (x) => x / n); };
 const topic = (id, vec, weight = 0.8) => ({ id, name: id, weight, color: "#000", v: pack(vec), x: 0, y: 0 });
@@ -30,8 +30,15 @@ test("no source takes more than three places", () => { const f = feed(); f.items
 test("feedback moves the topic and stays within limits", () => {
   const f = feed(); let s = S(); const i = f.items[0]; s = teach(s, i, buildTopics(f, s), 1);
   assert.ok(s.learned.games > 0 && !s.learned.chairs); assert.equal(s.liked.length, 1);
-  for (let k = 0; k < 30; k++) s = teach(s, i, buildTopics(f, s), -1);
-  assert.equal(s.learned.games, -0.5); assert.equal(s.liked.length, 0); assert.equal(s.disliked.length, 1);
+  s = teach(s, i, buildTopics(f, s), -1); assert.ok(s.learned.games < 0); assert.equal(s.liked.length, 0); assert.equal(s.disliked.length, 1);
+  for (let k = 0; k < 30; k++) s = teach(s, { ...i, id: "z" + k }, buildTopics(f, s), -1);
+  assert.equal(s.learned.games, -0.5);
+});
+test("forgetting a vote takes back exactly what it changed", () => {
+  const f = feed(), t = (s) => buildTopics(f, s); let s = teach(S(), f.items[0], t(S()), 1); const one = s.learned.games;
+  s = teach(s, f.items[2], t(s), 1); s = forget(s, f.items[2].id); assert.equal(s.learned.games, one); assert.equal(s.liked.length, 1);
+  s = forget(s, f.items[0].id); assert.deepEqual(s.learned, {});
+  s = clearLearned(teach(s, f.items[0], t(s), 1), "games"); assert.deepEqual(forget(s, f.items[0].id).learned, {});
 });
 test("a topic you type matches posts that mention it", () => {
   const f = feed(); f.items[3].title = "Godot shaders"; const s = S({ custom: [{ id: "c1", name: "godot" }] });

@@ -137,10 +137,29 @@ function interleave(list) {
 }
 
 // Only explicit choices teach the algorithm. dir: +1 more like this, -1 less like this.
+// Each vote remembers exactly what it moved (d), so it can be taken back later.
 export function teach(S, item, topics, dir) {
+  const base = forget(S, item.id), learned = { ...base.learned }, d = {};
+  for (const { t, m } of matches(item, topics).slice(0, 3)) {
+    const was = learned[t.id] ?? 0, now = +clamp(was + dir * 0.08 * m, -0.5, 0.5).toFixed(3);
+    if (now !== was) { learned[t.id] = now; d[t.id] = +(now - was).toFixed(3); }
+  }
+  const e = { id: item.id, title: item.en?.[0] || item.title, d, vec: Array.from(item.vec, (x) => +x.toFixed(3)) };
+  const side = dir > 0 ? "liked" : "disliked";
+  return { ...base, learned, [side]: [e, ...base[side]].slice(0, 60) };
+}
+
+/** Takes one vote back, along with everything it changed. */
+export function forget(S, id) {
+  const e = [...S.liked, ...S.disliked].find((x) => x.id === id); if (!e) return S;
   const learned = { ...S.learned };
-  for (const { t, m } of matches(item, topics).slice(0, 3)) learned[t.id] = +clamp((learned[t.id] ?? 0) + dir * 0.08 * m, -0.5, 0.5).toFixed(3);
-  const e = { id: item.id, title: item.en?.[0] || item.title, vec: Array.from(item.vec, (x) => +x.toFixed(3)) };
-  const drop = (l) => l.filter((x) => x.id !== item.id);
-  return { ...S, learned, liked: dir > 0 ? [e, ...drop(S.liked)].slice(0, 60) : drop(S.liked), disliked: dir < 0 ? [e, ...drop(S.disliked)].slice(0, 60) : drop(S.disliked) };
+  for (const [t, v] of Object.entries(e.d ?? {})) { const n = +((learned[t] ?? 0) - v).toFixed(3); if (Math.abs(n) < 0.002) delete learned[t]; else learned[t] = clamp(n, -0.5, 0.5); }
+  const drop = (l) => l.filter((x) => x.id !== id);
+  return { ...S, learned, liked: drop(S.liked), disliked: drop(S.disliked) };
+}
+
+/** Clears what votes did to one topic; the votes stay, but no longer count towards it. */
+export function clearLearned(S, topic) {
+  const cut = (o) => { const { [topic]: _, ...r } = o ?? {}; return r; }, l = (x) => x.map((e) => ({ ...e, d: cut(e.d) }));
+  return { ...S, learned: cut(S.learned), liked: l(S.liked), disliked: l(S.disliked) };
 }
