@@ -1,0 +1,37 @@
+# FeedMixer
+
+A finite daily mix of videos, shorts, articles and posts, ranked by an algorithm you can see and change. It needs no logins, no API keys and no paid services.
+
+## How it works
+
+1. **Collector** (`collector/`) runs on a schedule in GitHub Actions. It reads public feeds, translates Chinese and Russian titles to English, and turns each post into a vector with small open models. It writes `app/data/feed.json`.
+2. **App** (`app/`) is a static site you can install on a phone or PC. All ranking happens in the browser (`app/rank.js`), so your interests, votes and saved posts never leave the device.
+
+## Run it locally
+
+```
+npm install
+npm run collect   # about 7 minutes the first time, mostly model downloads and translation
+npm run serve     # http://localhost:4173
+npm test
+```
+
+## Change what it collects
+
+- `config/sources.json`: YouTube channel IDs, RSS feeds, public Telegram channels, Mastodon tags, Bluesky and Hacker News searches. Add `"made": "human"` to a source you trust to be human-made.
+- `config/topics.json`: the starting topics. Strengths can also be changed in the app.
+
+## The score
+
+Each post's score is a plain sum, shown under "Why this?": best topic match × strength, 35% of the second-best topic, similarity to posts you voted on, newness, and a penalty for clickbait or promos. The daily mix then applies your format shares, allows at most three posts per source, and avoids near-duplicates.
+
+## Limits
+
+- **AI or human** labels rely on creators' own disclosures and on sources marked by hand. Most posts are "unknown".
+- **Translations** are rough, so the original title is always shown.
+- **Instagram, X, Xiaohongshu, Douyin, Weibo and Bilibili** are not collected: they need a login, block automated readers, cost money or are blocked in India.
+- **Phone and PC do not sync.** Use Export and Import on the Interests page.
+
+## Publish
+
+`.github/workflows/feed.yml` collects and deploys to GitHub Pages every six hours. In the repository settings, set Pages > Source to "GitHub Actions".

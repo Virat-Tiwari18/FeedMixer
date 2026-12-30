@@ -1,0 +1,69 @@
+{
+ "youtube": [
+  {"name":"Game Maker's Toolkit","id":"UCqJ-Xo29CKyLTjn6z2XwYAw","made":"human"},
+  {"name":"GDC","id":"UC0JB7TSe49lg56u6qH8y_MQ","made":"human"},
+  {"name":"Masahiro Sakurai on Creating Games","id":"UCv1DvRY5PyHHt3KN9ghunuw","made":"human"},
+  {"name":"Noclip","id":"UC0fDG3byEcMtbOqPMymDNbw","made":"human"},
+  {"name":"Brackeys","id":"UCYbK_tjZ2OrIZFBvU6CCMiA","made":"human"},
+  {"name":"Sebastian Lague","id":"UCmtyQOKKmrMVaKuRXz02jbQ","made":"human"},
+  {"name":"t3ssel8r","id":"UCIjUIjWig0r5DIixQrt6A3A","made":"human"},
+  {"name":"Godot Engine","id":"UCKIDvfZD1ZhY4_hhbotf7wA"},
+  {"name":"Unity","id":"UCG08EqOAXJk_YXPDsAvReSg"},
+  {"name":"Unreal Engine","id":"UCBobmJyzsJ6Ll7UbfhI4iwQ"},
+  {"name":"Blender","id":"UCSMOQeBJ2RAnuFungnQOxLg"},
+  {"name":"pwnisher","id":"UCWIfzAYHyNSyHmT2AO-54yg"},
+  {"name":"Stuff Made Here","id":"UCj1VqrHhDte54oLgPG4xpuQ","made":"human"},
+  {"name":"Dezeen","id":"UCsWG9ANbrmgR0z-eFk_A3YQ"},
+  {"name":"Juxtopposed","id":"UCa8W2_uf81Ew6gYuw0VPSeA","made":"human"},
+  {"name":"Figma","id":"UCQsVmhSa4X-G3lHlUtejzLA"},
+  {"name":"DesignCourse","id":"UCVyRiMvfUNMA1UPlDPzG5Ow"},
+  {"name":"Fireship","id":"UCsBjURrPoezykLs9EqgamOA"},
+  {"name":"Two Minute Papers","id":"UCbfYPyITQ-7l4upoX8nvctg"},
+  {"name":"AI Explained","id":"UCNJ1Ymd5yFuUPtn21xtRbbw"},
+  {"name":"AI Engineer","id":"UCLKPca3kwwd-B59HNr-_lvA"},
+  {"name":"ComfyUI","id":"UCsOXR1n2MR15vuK2htE5EkQ"},
+  {"name":"Anthropic","id":"UCrDwWp7EBBv4NwvScIpBDOA"}
+ ],
+ "rss": [
+  {"name":"Dezeen magazine","url":"https://www.dezeen.com/design/feed/","lang":"en"},
+  {"name":"Core77","url":"https://feeds.feedburner.com/core77/blog","lang":"en"},
+  {"name":"Yanko Design","url":"https://www.yankodesign.com/feed/","lang":"en"},
+  {"name":"designboom","url":"https://www.designboom.com/design/feed/","lang":"en"},
+  {"name":"Game Developer","url":"https://www.gamedeveloper.com/rss.xml","lang":"en"},
+  {"name":"80 Level","url":"https://80.lv/feed/","lang":"en"},
+  {"name":"itch.io devlogs","url":"https://itch.io/devlogs.xml","lang":"en"},
+  {"name":"Behance","url":"https://www.behance.net/feeds/projects","lang":"en","format":"image"},
+  {"name":"ArtStation","url":"https://www.artstation.com/artwork.rss?sorting=trending","lang":"en","format":"image"},
+  {"name":"Smashing Magazine","url":"https://www.smashingmagazine.com/feed/","lang":"en"},
+  {"name":"UX Collective","url":"https://uxdesign.cc/feed","lang":"en"},
+  {"name":"Simon Willison","url":"https://simonwillison.net/atom/everything/","lang":"en","made":"human"},
+  {"name":"Hugging Face","url":"https://huggingface.co/blog/feed.xml","lang":"en"},
+  {"name":"GCORES 机核","url":"https://www.gcores.com/rss","lang":"zh"},
+  {"name":"SSPAI 少数派","url":"https://sspai.com/feed","lang":"zh"},
+  {"name":"ifanr 爱范儿","url":"https://www.ifanr.com/feed","lang":"zh"},
+  {"name":"Habr game dev","url":"https://habr.com/ru/rss/hubs/gamedev/articles/?fl=ru","lang":"ru"},
+  {"name":"Habr game design","url":"https://habr.com/ru/rss/hubs/game_design/articles/?fl=ru","lang":"ru"},
+  {"name":"Habr interfaces","url":"https://habr.com/ru/rss/hubs/ui/articles/?fl=ru","lang":"ru"},
+  {"name":"Habr AI","url":"https://habr.com/ru/rss/hubs/artificial_intelligence/articles/?fl=ru","lang":"ru"}
+ ],
+ "telegram": [
+  {"name":"Дизайн-снайпер","id":"designsniper","lang":"ru"},
+  {"name":"Дизайн-кабак","id":"designpub","lang":"ru"},
+  {"name":"Манжеты гейм-дизайнера","id":"gdcuffs","lang":"ru"},
+  {"name":"Game Dev Porn","id":"gamedevporn","lang":"ru"},
+  {"name":"Разработка игр","id":"progamedev","lang":"ru"},
+  {"name":"Метаверсище и ИИще","id":"cgevent","lang":"ru"},
+  {"name":"эйай ньюз","id":"ai_newz","lang":"ru"}
+ ],
+ "mastodon": [
+  {"host":"mastodon.social","tag":"industrialdesign"},
+  {"host":"mastodon.social","tag":"typography"},
+  {"host":"mastodon.gamedev.place","tag":"gamedev"},
+  {"host":"mastodon.gamedev.place","tag":"gamedesign"},
+  {"host":"mastodon.gamedev.place","tag":"indiedev"}
+ ],
+ "bluesky": [
+  {"q":"gamedev"},{"q":"industrial design"},{"q":"typography design"},{"q":"indie game"}
+ ],
+ "hackernews": [ {"q":"game design"},{"q":"industrial design"},{"q":"ai workflow"},{"q":"typography"} ]
+}

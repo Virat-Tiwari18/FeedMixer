@@ -1,0 +1,36 @@
+name: Collect and publish
+on:
+  schedule:
+    - cron: "17 0,6,12,18 * * *" # 05:47, 11:47, 17:47 and 23:47 in India
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - uses: actions/cache@v4 # models, translations and vectors, so each run only handles new posts
+        with:
+          path: .cache
+          key: feed-${{ github.run_id }}
+          restore-keys: feed-
+      - run: npm run collect
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: app }
+      - id: deploy
+        uses: actions/deploy-pages@v4

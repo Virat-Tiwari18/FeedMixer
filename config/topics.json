@@ -1,0 +1,19 @@
+[
+ {"id":"gamedesign","name":"Game design","weight":0.95,"color":"#2f4bff","text":"game design: mechanics, level design, player experience, game feel, systems design"},
+ {"id":"gamedev","name":"Game development","weight":0.9,"color":"#5a6cff","text":"game development with Unity, Unreal Engine or Godot: programming, tools, devlog"},
+ {"id":"indie","name":"Indie games","weight":0.75,"color":"#7a3ff2","text":"indie games made by small independent studios, new indie game release"},
+ {"id":"gameart","name":"Game art and animation","weight":0.65,"color":"#b23fe0","text":"game art, character design, concept art, animation, pixel art, environment art"},
+ {"id":"industrial","name":"Industrial design","weight":0.95,"color":"#00916e","text":"industrial design and product design of physical objects, consumer product, prototype"},
+ {"id":"furniture","name":"Furniture and materials","weight":0.55,"color":"#4e9f3d","text":"furniture design, chairs, lighting, ceramics, wood, new materials, craft"},
+ {"id":"making","name":"Making and fabrication","weight":0.6,"color":"#8ca600","text":"making things: 3D printing, CNC, workshop, engineering build, DIY hardware"},
+ {"id":"gadgets","name":"Gadgets","weight":0.45,"color":"#19a7ce","text":"gadgets and consumer electronics: phones, laptops, keyboards, wearables review"},
+ {"id":"uiux","name":"UI and UX","weight":0.75,"color":"#e5307e","text":"UI and UX design, interface design, Figma, usability, design systems, prototyping"},
+ {"id":"graphic","name":"Graphic design and type","weight":0.65,"color":"#ff5c8a","text":"graphic design, typography, branding, logo, posters, visual identity, fonts"},
+ {"id":"trends","name":"Design trends","weight":0.85,"color":"#ff6b2c","text":"new design trends, contemporary design movements, design of the year, visual culture"},
+ {"id":"spaces","name":"Architecture and spaces","weight":0.4,"color":"#c98a00","text":"architecture, buildings, interior design, exhibition and spatial design"},
+ {"id":"aiwork","name":"AI workflows","weight":0.9,"color":"#f7b500","text":"practical AI workflows: AI agents, ComfyUI, coding assistants, prompts, using AI tools in creative work"},
+ {"id":"ainews","name":"AI models and research","weight":0.55,"color":"#e0a100","text":"artificial intelligence research, new large language model release, machine learning, benchmarks"},
+ {"id":"graphics","name":"3D and shaders","weight":0.7,"color":"#0077c8","text":"3D modeling, Blender, computer graphics, rendering, shaders, procedural generation, creative coding"},
+ {"id":"career","name":"Learning and portfolios","weight":0.5,"color":"#a0522d","text":"design student, learning design, design portfolio, career advice, internships, design education"},
+ {"id":"business","name":"Startups and business","weight":0.2,"color":"#6b7280","text":"startup funding, company earnings, business news, layoffs, acquisitions"}
+]
