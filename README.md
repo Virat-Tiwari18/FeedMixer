@@ -32,6 +32,10 @@ Each post's score is a plain sum, shown under "Why this?": best topic match × s
 - **Instagram, X, Xiaohongshu, Douyin, Weibo and Bilibili** are not collected: they need a login, block automated readers, cost money or are blocked in India.
 - **Phone and PC do not sync.** Use Export and Import on the Interests page.
 
+## Android app
+
+`npm run android` builds `android/build/FeedMixer.apk`; add `-- --install` to put it on a phone connected with USB debugging. It bundles the site and the latest local feed, then uses the published feed whenever that is newer. Set `ANDROID_TOOLS` to a folder with JDK 17, platform-tools, build-tools 34 and platform 34 unzipped. The signing key is created in `.local/android-key/`; back it up, because updates need the same key.
+
 ## Publish
 
 `.github/workflows/feed.yml` collects and deploys to GitHub Pages every six hours. In the repository settings, set Pages > Source to "GitHub Actions".

@@ -9,6 +9,7 @@
   "scripts": {
     "collect": "node collector/index.mjs",
     "serve": "node collector/serve.mjs",
+    "android": "node android/build.mjs",
     "test": "node --test \"test/*.test.mjs\""
   },
   "dependencies": {

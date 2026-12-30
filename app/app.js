@@ -174,7 +174,10 @@ function mapPanel() {
     h("form", { class: "row", onsubmit: add }, h("input", { name: "n", placeholder: "Add a topic, such as Godot", "aria-label": "New topic", maxlength: 40 }), h("button", {}, "Add topic")));
 }
 
+const IN_APP = navigator.userAgent.includes("FeedMixerApp/");
 function exportFile() {
+  // The Android app has no download folder of its own, so it opens a save dialog instead.
+  if (IN_APP) return void prompt("feedmixer:export", JSON.stringify({ feedmixer: 1, settings: S, saved, seen }));
   const u = URL.createObjectURL(new Blob([JSON.stringify({ feedmixer: 1, settings: S, saved, seen })], { type: "application/json" }));
   h("a", { href: u, download: `feedmixer-${today()}.json` }).click(); setTimeout(() => URL.revokeObjectURL(u), 1e4);
 }
@@ -282,4 +285,4 @@ async function start() {
   topics = buildTopics(feed, S); makeDay(); render();
 }
 start();
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+if (!IN_APP && "serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
