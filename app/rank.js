@@ -8,7 +8,7 @@ export const DEFAULTS = {
   made: "hideAI",     // all | hideAI | humanOnly
   weights: {}, learned: {}, muted: {}, custom: [],
   sources: {},        // name -> { off, made }
-  liked: [], disliked: [], blockWords: [], langs: { en: true, zh: true, ru: true },
+  liked: [], disliked: [], base: {}, blockWords: [], langs: { en: true, zh: true, ru: true },
 };
 const HALF_LIFE = { short: 20, long: 60, article: 5, post: 4, image: 6 };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -19,6 +19,12 @@ export function unpack(b64) {
   n = Math.sqrt(n) || 1; for (let i = 0; i < v.length; i++) v[i] /= n;
   return v;
 }
+export function packVec(v) {
+  let m = 0; for (const x of v) m = Math.max(m, Math.abs(x));
+  return btoa(String.fromCharCode(...Array.from(v, (x) => Math.round((x / (m || 1)) * 127) & 255)));
+}
+const vecs = new Map(); // votes are compared with every post, so unpack each only once
+const vecOf = (e) => { if (!e.v) return null; if (!vecs.has(e.v)) vecs.set(e.v, unpack(e.v)); return vecs.get(e.v); };
 export const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 export const textOf = (i) => `${i.title} ${i.summary} ${i.en?.join(" ") ?? ""} ${i.via ?? ""}`.toLowerCase();
 // Cosine below 0.2 is noise for this model and 0.55 is a clear match.
@@ -74,7 +80,7 @@ export function score(item, S, topics, now = Date.now()) {
   const parts = [];
   if (best[0]) parts.push({ label: best[0].t.name, value: best[0].m * best[0].t.eff, topic: best[0].t });
   if (best[1]) parts.push({ label: best[1].t.name, value: 0.35 * best[1].m * best[1].t.eff, topic: best[1].t });
-  const closest = (list) => list.reduce((m, l) => Math.max(m, strength(dot(item.vec, l.vec) - 0.1)), 0);
+  const closest = (list) => list.slice(0, 80).reduce((m, l) => { const v = vecOf(l); return v ? Math.max(m, strength(dot(item.vec, v) - 0.1)) : m; }, 0);
   const up = closest(S.liked), down = closest(S.disliked);
   if (up > 0.02) parts.push({ label: "Similar to posts you liked", value: 0.3 * up });
   if (down > 0.02) parts.push({ label: "Similar to posts you turned down", value: -0.4 * down });
@@ -137,29 +143,41 @@ function interleave(list) {
 }
 
 // Only explicit choices teach the algorithm. dir: +1 more like this, -1 less like this.
-// Each vote remembers exactly what it moved (d), so it can be taken back later.
+// Each vote stores what it moves (d); what was learned is always the sum of the votes, so votes can be
+// taken back one by one and votes from two devices add up. "base" holds votes from before that was recorded.
+export function derive(S) {
+  const sum = { ...S.base };
+  for (const e of [...S.liked, ...S.disliked]) for (const [t, v] of Object.entries(e.d ?? {})) sum[t] = (sum[t] ?? 0) + v;
+  const learned = {};
+  for (const [t, v] of Object.entries(sum)) { const n = +clamp(v, -0.5, 0.5).toFixed(3); if (n) learned[t] = n; }
+  return { ...S, learned };
+}
+
 export function teach(S, item, topics, dir) {
-  const base = forget(S, item.id), learned = { ...base.learned }, d = {};
-  for (const { t, m } of matches(item, topics).slice(0, 3)) {
-    const was = learned[t.id] ?? 0, now = +clamp(was + dir * 0.08 * m, -0.5, 0.5).toFixed(3);
-    if (now !== was) { learned[t.id] = now; d[t.id] = +(now - was).toFixed(3); }
-  }
-  const e = { id: item.id, title: item.en?.[0] || item.title, d, vec: Array.from(item.vec, (x) => +x.toFixed(3)) };
+  const base = forget(S, item.id), d = {};
+  for (const { t, m } of matches(item, topics).slice(0, 3)) d[t.id] = +(dir * 0.08 * m).toFixed(3);
   const side = dir > 0 ? "liked" : "disliked";
-  return { ...base, learned, [side]: [e, ...base[side]].slice(0, 60) };
+  return derive({ ...base, [side]: [{ id: item.id, title: item.en?.[0] || item.title, d, v: packVec(item.vec) }, ...base[side]] });
 }
 
 /** Takes one vote back, along with everything it changed. */
 export function forget(S, id) {
-  const e = [...S.liked, ...S.disliked].find((x) => x.id === id); if (!e) return S;
-  const learned = { ...S.learned };
-  for (const [t, v] of Object.entries(e.d ?? {})) { const n = +((learned[t] ?? 0) - v).toFixed(3); if (Math.abs(n) < 0.002) delete learned[t]; else learned[t] = clamp(n, -0.5, 0.5); }
   const drop = (l) => l.filter((x) => x.id !== id);
-  return { ...S, learned, liked: drop(S.liked), disliked: drop(S.disliked) };
+  return derive({ ...S, liked: drop(S.liked), disliked: drop(S.disliked) });
 }
 
 /** Clears what votes did to one topic; the votes stay, but no longer count towards it. */
 export function clearLearned(S, topic) {
-  const cut = (o) => { const { [topic]: _, ...r } = o ?? {}; return r; }, l = (x) => x.map((e) => ({ ...e, d: cut(e.d) }));
-  return { ...S, learned: cut(S.learned), liked: l(S.liked), disliked: l(S.disliked) };
+  const cut = (o) => { const { [topic]: _, ...r } = o ?? {}; return r; }, l = (x) => x.map((e) => (topic in (e.d ?? {}) ? { ...e, d: cut(e.d) } : e));
+  return derive({ ...S, base: cut(S.base), liked: l(S.liked), disliked: l(S.disliked) });
+}
+
+/** Settings saved by earlier versions kept a running total and unpacked vectors. */
+export function upgrade(S) {
+  const fix = (l) => l.map(({ vec, ...e }) => (vec && !e.v ? { ...e, v: packVec(vec) } : e));
+  const s = { ...S, liked: fix(S.liked), disliked: fix(S.disliked) };
+  if (s.base) return derive(s);
+  const votes = derive({ ...s, base: {} }).learned, base = {};
+  for (const [t, v] of Object.entries(S.learned ?? {})) { const r = +(v - (votes[t] ?? 0)).toFixed(3); if (Math.abs(r) > 0.004) base[t] = r; }
+  return derive({ ...s, base });
 }

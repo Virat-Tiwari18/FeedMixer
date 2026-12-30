@@ -88,6 +88,10 @@ button[aria-pressed=true], .solid { background: var(--ink); color: var(--bg); bo
 input:not([type=range], [type=radio], [type=checkbox], [type=file]) { font: inherit; color: inherit; background: var(--sheet); border: 1px solid var(--soft); border-radius: 8px; min-height: 44px; padding: 8px 12px; width: 100%; }
 form .row, form.row { flex-wrap: nowrap; }
 form button { white-space: nowrap; }
+.sync { display: grid; gap: 12px; }
+.sync .meta:empty { display: none; }
+.sync ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+.sync a { font-weight: 600; }
 .add { display: grid; gap: 8px; margin: 18px 0; }
 .add .meta:empty { display: none; }
 .moves { display: grid; grid-template-columns: minmax(0, 11rem) 1fr; gap: 8px 12px; }

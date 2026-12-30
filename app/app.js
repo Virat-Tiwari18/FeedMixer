@@ -1,5 +1,6 @@
-import { DEFAULTS, buildMix, buildTopics, score, teach, forget, clearLearned, madeOf, unpack } from "./rank.js";
+import { DEFAULTS, buildMix, buildTopics, score, teach, forget, clearLearned, upgrade, madeOf, unpack } from "./rank.js";
 import { readSource } from "./source-rules.js";
+import { flatten, stamp, unflatten, exchange, store } from "./sync.js";
 import { drawMap } from "./map.js";
 
 const $ = (q) => document.querySelector(q);
@@ -16,11 +17,11 @@ const h = (tag, a = {}, ...kids) => {
   return e;
 };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem("fm:" + k)) ?? d; } catch { return d; } };
-const save = (k, v) => { try { localStorage.setItem("fm:" + k, JSON.stringify(v)); } catch { toast("This browser is out of storage, so that change was not kept."); } };
+const save = (k, v) => { try { localStorage.setItem("fm:" + k, JSON.stringify(v)); if (/^(settings|seen|saved|day)$/.test(k)) noteChange(k); } catch { toast("This browser is out of storage, so that change was not kept."); } };
 const today = () => new Date().toLocaleDateString("en-CA");
 const without = (o, id) => { const { [id]: _, ...r } = o; return r; };
 
-let S = { ...structuredClone(DEFAULTS), ...load("settings", {}) };
+let S = load("settings", null); S = S ? upgrade({ ...structuredClone(DEFAULTS), base: undefined, ...S }) : structuredClone(DEFAULTS);
 let seen = load("seen", {}), saved = load("saved", []), day = load("day", null);
 let feed, topics, list = [], view = location.hash.slice(1) || "today", selected = null, stale = false;
 const openWhy = new Set();
@@ -44,7 +45,8 @@ function makeDay(fresh) {
   }
   const past = new Set(Object.keys(seen).filter((id) => seen[id] !== today()));
   list = buildMix(feed, S, { seen: past }).list; stale = false;
-  day = { date: today(), items: list.map((r) => ({ id: r.item.id, explore: r.explore })) }; save("day", day);
+  if (!fresh && day?.date === today()) return; // this feed lacks most of a synced mix: show a stand-in, but do not replace it
+  day = { date: today(), items: list.map((r) => ({ id: r.item.id, explore: r.explore })), ...(fresh ? {} : { auto: true }) }; save("day", day);
 }
 const remix = () => { makeDay(true); go("today"); };
 
@@ -75,7 +77,7 @@ function why(r) {
       h("button", { onclick: () => { const sources = S.sources; patch({ off: true }); toast(`${src} is hidden from your next mix.`, () => setS({ sources })); } }, "Hide this source")));
 }
 
-const taught = ({ liked, disliked, learned }) => ({ liked, disliked, learned });
+const taught = ({ liked, disliked, base, learned }) => ({ liked, disliked, base, learned });
 function vote(item, mine, dir) {
   const old = taught(S);
   setS(taught(dir === mine ? forget(S, item.id) : teach(S, item, topics, dir)));
@@ -173,6 +175,63 @@ function mapPanel() {
 }
 
 const IN_APP = navigator.userAgent.includes("FeedMixerApp/");
+// ---- Sync: see sync.js for how entries are merged.
+const SYNC_REPO = "Virat-Tiwari18/feedmixer-sync";
+let doc = load("doc", {}), key = load("key", null), sync = { state: key ? "idle" : "off", at: load("syncedAt", 0), error: "" }, timer, noting;
+function note() { noting = false; const n = stamp(doc, flatten({ S, saved, seen, day })); if (n !== doc) { doc = n; save("doc", doc); return true; } }
+function noteChange(k) {
+  if (!noting) { noting = true; queueMicrotask(note); }
+  if (key) soon(k === "seen" ? 20000 : 2500);
+}
+let due = 0;
+function soon(ms) { const t = Date.now() + ms; if (timer && due <= t) return; clearTimeout(timer); due = t; timer = setTimeout(syncNow, ms); }
+
+let running;
+function syncNow() {
+  clearTimeout(timer); timer = null;
+  if (!key) return Promise.resolve();
+  return (running ??= (async () => {
+    const used = key; sync.state = "busy"; showSync();
+    try { await exchange(store(SYNC_REPO, used), () => { note(); return doc; }, (m) => { if (key === used) take(m); }); sync = { state: "idle", at: Date.now(), error: "" }; save("syncedAt", sync.at); }
+    catch (e) { sync = { ...sync, state: "error", error: e.message, auth: e.auth }; if (!e.auth && !document.hidden) soon(60000); }
+    finally { running = null; showSync(); }
+  })());
+}
+/** Puts merged entries into use. The screen is only redrawn when something visible changed. */
+function take(merged) {
+  const was = JSON.stringify([S, saved]), wasDay = JSON.stringify(day?.items);
+  doc = merged; save("doc", doc);
+  const n = unflatten(doc); S = n.S; saved = n.saved; seen = n.seen; day = n.day ?? day;
+  for (const [k, v] of [["settings", S], ["saved", saved], ["seen", seen], ["day", day]]) localStorage.setItem("fm:" + k, JSON.stringify(v));
+  if (!feed || !topics) return;
+  topics = buildTopics(feed, S);
+  const newDay = JSON.stringify(day?.items) !== wasDay; if (newDay) makeDay();
+  if (newDay || JSON.stringify([S, saved]) !== was) redraw(); else progress();
+}
+// Do not pull the page out from under someone who is typing or dragging.
+function redraw() { if (document.querySelector("input:focus:not([type=radio], [type=checkbox]), .node:active, input[type=range]:active")) setTimeout(redraw, 1500); else render(true); }
+
+const syncText = () => sync.state === "busy" ? "Syncing…" : sync.state === "error" ? `Not synced. ${sync.error}` : sync.at ? `Synced ${ago(sync.at)}.` : "Connected.";
+function showSync() { const e = $("#syncmsg"); if (e) { e.textContent = syncText(); e.classList.toggle("bad", sync.state === "error"); } }
+function syncPanel() {
+  if (key) return h("div", { class: "sync" }, h("p", { id: "syncmsg", role: "status", class: sync.state === "error" ? "bad" : "" }, syncText()),
+    h("p", { class: "hint" }, "Interests, votes, saved posts and today's mix are shared with your other connected devices through a private GitHub repository."),
+    h("div", { class: "row" }, h("button", { onclick: syncNow }, "Sync now"), h("button", { onclick: () => { key = null; localStorage.removeItem("fm:key"); sync = { state: "off", at: 0, error: "" }; localStorage.removeItem("fm:syncedAt"); render(true); toast("Disconnected. Everything stays on this device."); } }, "Disconnect")));
+  const msg = h("p", { class: "meta bad", role: "alert" });
+  const connect = async (e) => {
+    e.preventDefault(); const k = e.target.k.value.trim(), b = e.target.querySelector("button"); msg.textContent = "";
+    if (/^gh[a-z]_/.test(k)) return void (msg.textContent = "That key opens far more than FeedMixer needs. Use the link above to make a limited one.");
+    if (!/^github_pat_\w{30,}$/.test(k)) return void (msg.textContent = "That does not look like a key from the link above. It starts with github_pat_.");
+    b.disabled = true; b.textContent = "Connecting…"; key = k; await syncNow();
+    if (sync.state === "error") { msg.textContent = sync.error; key = null; sync = { state: "off", at: 0, error: "" }; clearTimeout(timer); timer = null; b.disabled = false; b.textContent = "Connect"; return; }
+    save("key", k); render(true); toast("Connected. Do the same on your other device.");
+  };
+  const link = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({ name: "FeedMixer " + (/Android/.test(navigator.userAgent) ? "phone" : "PC"), description: "Lets FeedMixer sync between my devices", expires_in: "366", contents: "write" });
+  return h("form", { class: "sync", onsubmit: connect }, h("p", { class: "hint" }, "Set this up once on each device. Each one gets its own key, which can only open your private sync repository."),
+    h("ol", {}, h("li", {}, h("a", { href: link, target: "_blank", rel: "noopener noreferrer" }, "Open the key page on GitHub"), "."), h("li", {}, "Under Repository access, choose Only select repositories, then feedmixer-sync."), h("li", {}, "Press Generate token, copy it and paste it here.")),
+    h("label", { class: "field" }, "Key", h("div", { class: "row" }, h("input", { name: "k", type: "password", autocomplete: "off", placeholder: "github_pat_…" }), h("button", {}, "Connect"))), msg);
+}
+
 function votes() {
   const moved = topics.filter((t) => Math.abs(t.learned) >= 0.005).sort((a, b) => Math.abs(b.learned) - Math.abs(a.learned));
   const all = [...S.liked.map((e) => [e, "More"]), ...S.disliked.map((e) => [e, "Less"])], name = (id) => topics.find((t) => t.id === id)?.name;
@@ -197,7 +256,7 @@ async function importFile(e) {
     const d = JSON.parse(await e.target.files[0].text());
     if (d.feedmixer !== 1 || !d.settings || typeof d.settings !== "object") throw 0;
     saved = Array.isArray(d.saved) ? d.saved.filter((i) => /^https?:/.test(i.url)) : []; seen = d.seen ?? {};
-    save("saved", saved); save("seen", seen); setS({ ...structuredClone(DEFAULTS), ...d.settings }); toast("Imported. Remix today to use it now.");
+    save("saved", saved); save("seen", seen); setS(upgrade({ ...structuredClone(DEFAULTS), base: undefined, ...d.settings })); toast("Imported. Remix today to use it now.");
   } catch { toast("That is not a FeedMixer export file."); }
 }
 
@@ -218,8 +277,9 @@ function vTune() {
     slider("Push down clickbait and promos", Math.round(S.noBait * 100), (v) => setS({ noBait: v / 100 }), { step: 10 }),
     seg("Languages", [["en", "English"], ["zh", "Chinese"], ["ru", "Russian"]].map(([k, l]) => [{ type: "checkbox", "aria-label": l, checked: S.langs[k] !== false, onchange: (e) => setS({ langs: { ...S.langs, [k]: e.target.checked } }) }, l])),
     h("label", { class: "field" }, "Never show posts containing", h("input", { value: S.blockWords.join(", "), placeholder: "Words separated by commas", onchange: (e) => setS({ blockWords: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) }) })),
-    h("h2", {}, "Move to another device"),
-    h("p", { class: "hint" }, "Your interests and saved posts live only on this device. Export them here, then import the file on your phone or PC."),
+    h("h2", {}, "Sync phone and PC"), syncPanel(),
+    h("h2", {}, "Backup"),
+    h("p", { class: "hint" }, "Export your interests and saved posts to a file, or replace what is here with one."),
     h("div", { class: "row" }, h("button", { onclick: exportFile }, "Export"),
       h("label", { class: "btn" }, "Import", h("input", { type: "file", "aria-label": "Import", accept: "application/json,.json", onchange: importFile })),
       h("button", { onclick: () => { const old = S; setS(structuredClone(DEFAULTS)); toast("Interests reset to the starting set.", () => setS(old)); } }, "Reset interests"))));
@@ -297,7 +357,10 @@ function patchToday(next, live) {
 }
 addEventListener("popstate", () => { view = location.hash.slice(1) || "today"; render(); });
 // A home-screen app can stay open for days, so start a new mix when it comes back on a new day.
-document.addEventListener("visibilitychange", () => { if (!document.hidden && day && day.date !== today()) start(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (key && timer) syncNow(); return; }
+  if (day && day.date !== today()) start(); else if (feed) syncNow();
+});
+setInterval(() => { if (!document.hidden && feed) syncNow(); }, 120000);
 
 async function start() {
   try {
@@ -309,7 +372,10 @@ async function start() {
   }
   const cut = new Date(Date.now() - 420 * 864e5).toLocaleDateString("en-CA");
   for (const id in seen) if (seen[id] < cut) delete seen[id];
-  topics = buildTopics(feed, S); makeDay(); render();
+  topics = buildTopics(feed, S);
+  // On a new day, give the other device's mix a moment to arrive before building one here.
+  const first = syncNow(); if (key && day?.date !== today()) await Promise.race([first, new Promise((r) => setTimeout(r, 4000))]);
+  makeDay(); render();
 }
 start();
 if (!IN_APP && "serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
