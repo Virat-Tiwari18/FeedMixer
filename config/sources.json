@@ -22,7 +22,8 @@
   {"name":"AI Explained","id":"UCNJ1Ymd5yFuUPtn21xtRbbw"},
   {"name":"AI Engineer","id":"UCLKPca3kwwd-B59HNr-_lvA"},
   {"name":"ComfyUI","id":"UCsOXR1n2MR15vuK2htE5EkQ"},
-  {"name":"Anthropic","id":"UCrDwWp7EBBv4NwvScIpBDOA"}
+  {"name":"Anthropic","id":"UCrDwWp7EBBv4NwvScIpBDOA"},
+  {"name":"Acerola","id":"UCQG40havu4kNpB4pxUDQhYQ"}
  ],
  "rss": [
   {"name":"Dezeen magazine","url":"https://www.dezeen.com/design/feed/","lang":"en"},
@@ -63,7 +64,15 @@
   {"host":"mastodon.gamedev.place","tag":"indiedev"}
  ],
  "bluesky": [
-  {"q":"gamedev"},{"q":"industrial design"},{"q":"typography design"},{"q":"indie game"}
+  {"q":"gamedev"},
+  {"q":"industrial design"},
+  {"q":"typography design"},
+  {"q":"indie game"}
  ],
- "hackernews": [ {"q":"game design"},{"q":"industrial design"},{"q":"ai workflow"},{"q":"typography"} ]
+ "hackernews": [
+  {"q":"game design"},
+  {"q":"industrial design"},
+  {"q":"ai workflow"},
+  {"q":"typography"}
+ ]
 }
